@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Simple Shop - متجر منطقتي</title>
+    <meta name="author" content="اسمك الثلاثي">
+    <meta name="description" content="تطبيق التجارة المحلية لمنطقتي - جميع الحقوق محفوظة">
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+</head>
+<body>
+    <header>
+        <div class="logo-area">
+            <h1>My Simple Shop 🛒</h1>
+            <p>كل احتياجات منطقتك في مكان واحد</p>
+        </div>
+        <div id="user-role-selector">
+            <label>تبديل الوضع: </label>
+            <select id="role-switcher" onchange="switchRole()">
+                <option value="customer">🛒 مشتري</option>
+                <option value="seller">🏪 تاجر</option>
+                <option value="delivery">🚴 مندوب توصيل</option>
+            </select>
+        </div>
+    </header>
+
+    <section id="customer-view" class="view">
+        <nav class="categories">
+            <button onclick="displayProducts('all')">الكل</button>
+            <button onclick="displayProducts('food')">غذائية</button>
+            <button onclick="displayProducts('pharmacy')">صيدليات</button>
+            <button onclick="displayProducts('clothes')">ملابس</button>
+        </nav>
+        <div id="product-list"></div>
+        
+        <div id="checkout-container">
+            <h3>إتمام الطلب</h3>
+            <input type="text" id="user-address" placeholder="العنوان بالتفصيل (رقم العمارة والشقة)">
+            <select id="payment-choice">
+                <option value="كاش عند الاستلام">💵 كاش عند الاستلام</option>
+                <option value="فودافون كاش">📱 فودافون كاش</option>
+                <option value="إنستا باي">⚡ إنستا باي (InstaPay)</option>
+            </select>
+            <button class="btn-order" onclick="checkout()">تأكيد وطلب عبر واتساب</button>
+        </div>
+    </section>
+
+    <section id="seller-view" class="view" style="display:none;">
+        <div class="panel">
+            <h3>لوحة تحكم التاجر 🏪</h3>
+            <input type="text" id="p-name" placeholder="اسم المنتج">
+            <input type="number" id="p-price" placeholder="السعر بالجنيه">
+            <select id="p-cat">
+                <option value="food">غذائية</option>
+                <option value="pharmacy">صيدلية</option>
+                <option value="clothes">ملابس</option>
+            </select>
+            <button onclick="addNewProduct()">إضافة المنتج للمتجر</button>
+        </div>
+    </section>
+
+    <section id="delivery-view" class="view" style="display:none;">
+        <div class="panel">
+            <h3>طلبات متاحة للتوصيل 🚴</h3>
+            <div id="available-orders">
+                <p>لا توجد طلبات جديدة حالياً.</p>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>جميع الحقوق محفوظة © 2024 | تصميم وتطوير: <b>اسمك هنا</b></p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
+:root { --primary: #27ae60; --secondary: #2ecc71; --dark: #2c3e50; --light: #f4f4f4; }
+body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--light); margin: 0; direction: rtl; }
+header { background: var(--primary); color: white; padding: 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+#user-role-selector { margin-top: 10px; background: rgba(255,255,255,0.2); padding: 5px; border-radius: 5px; }
+.view { padding: 20px; max-width: 800px; margin: auto; padding-bottom: 200px; }
+.categories { display: flex; overflow-x: auto; gap: 10px; margin-bottom: 20px; }
+.categories button { background: white; border: 1px solid var(--primary); color: var(--primary); padding: 8px 15px; border-radius: 20px; cursor: pointer; white-space: nowrap; }
+#product-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; }
+.product-card { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); text-align: center; }
+#checkout-container { position: fixed; bottom: 0; left: 0; right: 0; background: white; padding: 20px; border-top: 3px solid var(--primary); box-shadow: 0 -5px 15px rgba(0,0,0,0.1); }
+input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+.btn-order { background: var(--primary); color: white; width: 100%; border: none; padding: 15px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+.panel { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+footer { background: var(--dark); color: white; padding: 10px; text-align: center; font-size: 12px; }
+// قاعدة بيانات أولية للمنتجات
+let products = [
+    { id: 1, name: "خبز فينو", price: 15, category: "food", store: "مخبز المدينة", phone: "201011111111" },
+    { id: 2, name: "بندول اكسترا", price: 35, category: "pharmacy", store: "صيدلية الصحة", phone: "201022222222" }
+];
+
+let cart = [];
+
+// تبديل الواجهات
+function switchRole() {
+    const role = document.getElementById('role-switcher').value;
+    document.querySelectorAll('.view').forEach(v => v.style.display = 'none');
+    if(role === 'customer') document.getElementById('customer-view').style.display = 'block';
+    if(role === 'seller') document.getElementById('seller-view').style.display = 'block';
+    if(role === 'delivery') document.getElementById('delivery-view').style.display = 'block';
+}
+
+// عرض المنتجات
+function displayProducts(cat = 'all') {
+    const list = document.getElementById('product-list');
+    list.innerHTML = '';
+    const filtered = cat === 'all' ? products : products.filter(p => p.category === cat);
+    filtered.forEach(p => {
+        list.innerHTML += 
+      const productHTML = products.map(p => {
+    return `
+        <div class="product-card">
+            <h4>${p.name}</h4>
+            <p>${p.price} ج.م</p>
+            <small>${p.store}</small>
+            <br><br>
+            <button 
+                onclick="addToCart('${p.id}')" 
+                style="background:#27ae60; color:white; border:none; padding:5px 10px; border-radius:5px; cursor:pointer;">
+                أضف للسلة
+            </button>
+        </div>
+    `;
+}).join('');
+
+// Then inject it into your container
+document.getElementById('product-container').innerHTML = productHTML;
+  .product-card button {
+    background: #27ae60;
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.product-card button:hover {
+    opacity: 0.8;
+}
+          
+       
+
+
+
+
+  
+  
+  
